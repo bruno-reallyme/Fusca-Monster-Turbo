@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Fusca Monster Turbo - Por Bruno Reallyme</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            font-family: 'Fredoka One', cursive;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 30px;
+            color: #ff4757;
+            text-shadow: 2px 2px 0 #fff;
+            display: none; /* Escondido até o jogo começar */
+        }
+
+        .score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 30px;
+            color: #333;
+            text-shadow: 2px 2px 0 #fff;
+            display: none;
+        }
+
+        .btn {
+            pointer-events: auto;
+            background: #ff4757;
+            color: white;
+            border: 4px solid white;
+            padding: 15px 40px;
+            font-size: 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Fredoka One', cursive;
+            box-shadow: 0 8px 0 #b71540, 0 15px 20px rgba(0,0,0,0.2);
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-transform: uppercase;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-top: 20px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #b71540, 0 5px 10px rgba(0,0,0,0.2);
+        }
+
+        .color-picker {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            max-width: 600px;
+        }
+
+        .color-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 4px solid white;
+            cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+        .color-btn:hover { transform: scale(1.2); }
+
+        h1 {
+            font-size: 60px;
+            color: #ffffff;
+            text-shadow: 4px 4px 0 #000, 8px 8px 0 rgba(0,0,0,0.2);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .signature {
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            font-size: 16px;
+            color: #333;
+            opacity: 0.8;
+            background: rgba(255,255,255,0.5);
+            padding: 5px 10px;
+            border-radius: 10px;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+        
+        /* Animação de Dano */
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <h1 id="mainTitle">FUSCA MONSTER <br><span style="font-size:30px; color:#ffeb3b;">TURBO</span></h1>
+        <p id="subtitle" style="font-size: 24px; color: #333; background: rgba(255,255,255,0.8); padding: 10px; border-radius: 10px;">Ative o som e clique para começar!</p>
+        
+        <div id="startScreen">
+            <button class="btn" onclick="initAudioAndStart()">LIGAR MOTORES</button>
+        </div>
+
+        <div id="buildScreen" style="display: none;">
+            <h2 style="color: #333; background: rgba(255,255,255,0.7); padding: 5px; border-radius: 10px;">Personalize sua máquina:</h2>
+            <div class="color-picker">
+                <div class="color-btn" style="background: #ff4757;" onclick="setColor('#ff4757')"></div> <div class="color-btn" style="background: #2ed573;" onclick="setColor('#2ed573')"></div> <div class="color-btn" style="background: #1e90ff;" onclick="setColor('#1e90ff')"></div> <div class="color-btn" style="background: #ffa502;" onclick="setColor('#ffa502')"></div> <div class="color-btn" style="background: #3742fa;" onclick="setColor('#3742fa')"></div> <div class="color-btn" style="background: #2f3542;" onclick="setColor('#2f3542')"></div> <div class="color-btn" style="background: #e84393;" onclick="setColor('#e84393')"></div> <div class="color-btn" style="background: #00d2d3;" onclick="setColor('#00d2d3')"></div> </div>
+            <button class="btn" onclick="finishBuild()">ACELERAR!</button>
+        </div>
+
+        <div id="gameOverScreen" style="display: none;">
+            <h1 id="resultTitle" style="color: #ffa502;">FIM DE JOGO</h1>
+            <p id="resultMsg" style="font-size: 24px; color: #333; font-weight: bold;"></p>
+            <button class="btn" onclick="resetGame()">CORRER DE NOVO</button>
+        </div>
+
+        <div id="hudHeart" class="hud">❤❤❤</div>
+        <div id="hudScore" class="score-display">0 / 20</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    <div class="signature">Design e Criação: <strong>Bruno Reallyme</strong></div>
+
+<script>
+    // --- CONFIGURAÇÃO INICIAL ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    // Estado do Jogo
+    let gameState = 'START'; // START, BUILD, RACE, GAMEOVER, WIN
+    let carColor = '#ff4757';
+    let carY = 0;
+    let velocityY = 0;
+    let isJumping = false;
+    let gameSpeed = 8; // Mais rápido
+    let score = 0;
+    let health = 3;
+    let shakeIntensity = 0; // Para o efeito de tremer a tela
+
+    let particles = []; // Fumaça e confetes
+    let obstacles = [];
+    let groundHeight = 100;
+    
+    // Áudio (Web Speech & Web Audio API)
+    const synth = window.speechSynthesis;
+    let audioCtx;
+    let engineOsc;
+    let engineGain;
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        groundHeight = height * 0.2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- SISTEMA DE ÁUDIO AVANÇADO ---
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    // Gerador de Ruído para Motor e Batidas
+    function playSound(type) {
+        if (!audioCtx) return;
+        
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        if (type === 'jump') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'crash') {
+            // Simulação de ruído para batida
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.3);
+            gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        } else if (type === 'select') {
+            osc.type = 'triangle';
+            osc.frequency.value = 600;
+            gainNode.gain.value = 0.1;
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+    }
+
+    function startEngineSound() {
+        if (!audioCtx) return;
+        // Som contínuo do motor
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 60; // Grave
+        engineGain.gain.value = 0.05; // Volume baixo ambiente
+        
+        // Filtro para abafar o som e parecer motor
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 400;
+
+        engineOsc.connect(filter);
+        filter.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+    }
+
+    function stopEngineSound() {
+        if (engineOsc) {
+            engineOsc.stop();
+            engineOsc = null;
+        }
+    }
+
+    // --- VOZ (Narrador) ---
+    function speak(text, priority = false) {
+        if (priority && synth.speaking) synth.cancel();
+        if (!priority && synth.speaking) return; // Não interrompe se não for prioridade
+
+        const utterThis = new SpeechSynthesisUtterance(text);
+        utterThis.lang = 'pt-BR';
+        utterThis.pitch = 1.1;
+        utterThis.rate = 1.2;
+        
+        const voices = synth.getVoices();
+        // Tenta pegar a voz do Google, se não, pega a primeira pt-BR
+        const bestVoice = voices.find(v => v.name.includes('Google') && v.lang.includes('pt-BR')) || 
+                          voices.find(v => v.lang.includes('pt-BR'));
+        if (bestVoice) utterThis.voice = bestVoice;
+
+        synth.speak(utterThis);
+    }
+
+    // --- CONTROLES LÓGICOS ---
+    function initAudioAndStart() {
+        initAudio();
+        startGame();
+    }
+
+    function startGame() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('mainTitle').style.display = 'none';
+        document.getElementById('subtitle').style.display = 'none';
+        
+        gameState = 'BUILD';
+        document.getElementById('buildScreen').style.display = 'block';
+        speak("Olá piloto! Bem vindo ao Fusca Monster Turbo. Vamos montar sua máquina. Escolha uma cor radical!");
+    }
+
+    function setColor(color) {
+        carColor = color;
+        playSound('select');
+    }
+
+    function finishBuild() {
+        document.getElementById('buildScreen').style.display = 'none';
+        document.getElementById('hudHeart').style.display = 'block';
+        document.getElementById('hudScore').style.display = 'block';
+        
+        gameState = 'RACE';
+        startEngineSound();
+        
+        speak("Motor ligado! Toque na tela para pular os cones. Não deixe o fusca quebrar!", true);
+        
+        // Reset Variáveis
+        carY = height - groundHeight - 120;
+        obstacles = [];
+        score = 0;
+        health = 3;
+        updateHUD();
+        gameSpeed = 9;
+    }
+
+    function gameOver(win) {
+        gameState = 'GAMEOVER';
+        stopEngineSound();
+        document.getElementById('gameOverScreen').style.display = 'block';
+        document.getElementById('hudHeart').style.display = 'none';
+        document.getElementById('hudScore').style.display = 'none';
+
+        if (win) {
+            document.getElementById('resultTitle').innerText = "VOCÊ É O CAMPEÃO!";
+            document.getElementById('resultTitle').style.color = "#2ed573";
+            document.getElementById('resultMsg').innerText = "O Fusca sobreviveu e detonou a pista!";
+            speak("Incrível! Você é um piloto lendário. Vitória total!", true);
+            createConfetti();
+        } else {
+            document.getElementById('resultTitle').innerText = "O CARRO QUEBROU!";
+            document.getElementById('resultTitle').style.color = "#ff4757";
+            document.getElementById('resultMsg').innerText = "Muitos danos na suspensão...";
+            speak("Oh não! O Fusca quebrou. Tente novamente, piloto.", true);
+        }
+    }
+
+    function resetGame() {
+        document.getElementById('gameOverScreen').style.display = 'none';
+        finishBuild(); // Reinicia direto na corrida
+    }
+
+    function jump() {
+        if (gameState === 'RACE' && !isJumping) {
+            velocityY = -28; // Pulo mais alto
+            isJumping = true;
+            playSound('jump');
+            
+            // Modula o som do motor no pulo
+            if(engineGain) engineGain.gain.value = 0.1; 
+        }
+    }
+
+    function updateHUD() {
+        let hearts = "";
+        for(let i=0; i<health; i++) hearts += "❤";
+        document.getElementById('hudHeart').innerText = hearts;
+        document.getElementById('hudScore').innerText = score + " / 20";
+        
+        if (health <= 1) document.getElementById('hudHeart').style.color = "darkred";
+        else document.getElementById('hudHeart').style.color = "#ff4757";
+    }
+
+    // Inputs
+    window.addEventListener('mousedown', jump);
+    window.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, {passive: false});
+    window.addEventListener('keydown', (e) => { if(e.code === 'Space') jump(); });
+
+    // --- DESENHO ---
+    
+    function drawFusca(x, y, scale) {
+        ctx.save();
+        
+        // Efeito de tremer se bateu
+        if (shakeIntensity > 0) {
+            const dx = (Math.random() - 0.5) * shakeIntensity;
+            const dy = (Math.random() - 0.5) * shakeIntensity;
+            ctx.translate(x + dx, y + dy);
+            shakeIntensity *= 0.9; // Reduz o tremor
+            if(shakeIntensity < 1) shakeIntensity = 0;
+        } else {
+            ctx.translate(x, y);
+        }
+
+        ctx.scale(scale, scale);
+
+        // Sombra
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(0, 40, 80, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Suspensão (Molas)
+        ctx.strokeStyle = '#555';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-50, 0); ctx.lineTo(-50, 30);
+        ctx.moveTo(50, 0); ctx.lineTo(50, 30);
+        ctx.stroke();
+
+        // Escapamento e Fumaça
+        ctx.fillStyle = '#7f8c8d';
+        ctx.fillRect(-95, 0, 20, 10);
+        if (gameState === 'RACE' && Math.random() > 0.5) {
+            particles.push({
+                x: x - 90 * scale,
+                y: y + 5 * scale,
+                vx: -2 - Math.random()*2,
+                vy: (Math.random()-0.5),
+                life: 1.0,
+                color: '#555'
+            });
+        }
+
+        // Carroceria
+        ctx.fillStyle = carColor;
+        // Base
+        ctx.beginPath();
+        ctx.roundRect(-85, -20, 170, 55, 15); 
+        ctx.fill();
+        // Cúpula
+        ctx.beginPath();
+        ctx.arc(5, -20, 55, Math.PI, 0);
+        ctx.fill();
+
+        // Janelas
+        ctx.fillStyle = '#81ecec';
+        ctx.beginPath();
+        ctx.arc(-5, -20, 38, Math.PI, 0); 
+        ctx.fill();
+        
+        // Coluna da Janela
+        ctx.fillStyle = carColor;
+        ctx.fillRect(0, -60, 12, 40);
+
+        // Detalhes Esportivos (Faixa)
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(-90, 0, 180, 10);
+
+        // Faróis
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(80, -5, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f1c40f'; // Luz forte
+        ctx.beginPath(); ctx.arc(80, -5, 8, 0, Math.PI * 2); ctx.fill();
+
+        // Aerofólio (Spoiler)
+        ctx.fillStyle = '#2d3436';
+        ctx.beginPath();
+        ctx.moveTo(-70, -30);
+        ctx.lineTo(-100, -50);
+        ctx.lineTo(-90, -50);
+        ctx.lineTo(-60, -30);
+        ctx.fill();
+        ctx.fillRect(-105, -55, 40, 5);
+
+        // Rodas Monster Truck Gigantes
+        drawWheel(-50, 35);
+        drawWheel(50, 35);
+
+        ctx.restore();
+    }
+
+    function drawWheel(wx, wy) {
+        ctx.save();
+        ctx.translate(wx, wy);
+        
+        // Pneu Borrachudo
+        ctx.fillStyle = '#1e272e';
+        ctx.beginPath();
+        ctx.arc(0, 0, 42, 0, Math.PI * 2); // Maior
+        ctx.fill();
+        
+        // Cravos do Pneu (Rotação)
+        ctx.strokeStyle = '#485460';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        if(gameState === 'RACE') ctx.rotate(Date.now() / 80); // Roda girando
+        
+        for(let i=0; i<8; i++) {
+            ctx.rotate(Math.PI/4);
+            ctx.beginPath();
+            ctx.moveTo(35, 0); ctx.lineTo(42, 0);
+            ctx.stroke();
+        }
+
+        // Calota Metálica
+        ctx.fillStyle = '#dfe6e9';
+        ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b2bec3';
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+        
+        ctx.restore();
+    }
+
+    function drawObstacle(obs) {
+        ctx.save();
+        ctx.translate(obs.x, obs.y);
+
+        if (obs.crushed) {
+            // Desenha o cone esmagado no chão
+            ctx.scale(1, 0.2); // Achata verticalmente
+            ctx.fillStyle = '#d63031'; // Vermelho escuro
+        } else {
+            ctx.fillStyle = '#e17055'; // Laranja normal
+        }
+        
+        // Cone
+        ctx.beginPath();
+        ctx.moveTo(-25, 0);
+        ctx.lineTo(25, 0);
+        ctx.lineTo(0, -60); // Cone mais alto
+        ctx.fill();
+        
+        // Faixas
+        if (!obs.crushed) {
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(-10, -45, 20, 10);
+            ctx.fillRect(-18, -20, 36, 10);
+        }
+
+        ctx.restore();
+    }
+
+    // --- SISTEMA DE PARTÍCULAS ---
+    function createConfetti() {
+        for(let i=0; i<150; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height - height,
+                color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                speed: Math.random() * 5 + 5,
+                size: Math.random() * 12 + 5,
+                life: 200, // Dura bastante
+                type: 'confetti'
+            });
+        }
+    }
+
+    function updateAndDrawParticles() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            ctx.fillStyle = p.color;
+            
+            if (p.type === 'confetti') {
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                p.y += p.speed;
+                if (p.y > height) p.y = -10;
+            } else {
+                // Fumaça
+                ctx.globalAlpha = p.life;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5 + (1-p.life)*10, 0, Math.PI*2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.03;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+    }
+
+    // --- LOOP DO JOGO ---
+    function update() {
+        // Fundo Limpo
+        ctx.clearRect(0, 0, width, height);
+
+        // Fundo (Céu e Nuvens animadas)
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        let cloudOffset = (Date.now() / 50) % width;
+        ctx.beginPath();
+        ctx.arc(width * 0.2 + Math.sin(Date.now()/1000)*20, height * 0.15, 40, 0, Math.PI*2);
+        ctx.arc(width * 0.6 - cloudOffset, height * 0.2, 60, 0, Math.PI*2);
+        ctx.fill();
+
+        // Chão
+        ctx.fillStyle = '#6ab04c'; 
+        ctx.fillRect(0, height - groundHeight, width, groundHeight);
+        // Textura de velocidade no chão
+        ctx.fillStyle = '#badc58';
+        for(let i=0; i<width; i+=150) {
+            let offset = (gameState === 'RACE') ? (Date.now() * gameSpeed/10) % 150 : 0;
+            ctx.beginPath();
+            ctx.moveTo(i - offset, height);
+            ctx.lineTo(i + 80 - offset, height);
+            ctx.lineTo(i + 40 - offset, height - groundHeight);
+            ctx.fill();
+        }
+
+        if (gameState === 'BUILD') {
+            drawFusca(width/2, height/2 + 50, 1.8);
+        }
+        else if (gameState === 'RACE') {
+            // Física do Carro
+            velocityY += 1.8; // Gravidade mais forte
+            carY += velocityY;
+            
+            let floorY = height - groundHeight - 75; 
+            
+            if (carY > floorY) {
+                carY = floorY;
+                velocityY = 0;
+                isJumping = false;
+                if(engineGain) engineGain.gain.value = 0.05; // Som volta ao normal no chão
+            }
+
+            // Gerar Obstáculos
+            if (Math.random() < 0.02 && obstacles.length < 3) {
+                // Só cria se o ultimo estiver longe
+                let lastObs = obstacles[obstacles.length-1];
+                if (!lastObs || (width - lastObs.x > 400)) {
+                    obstacles.push({ x: width + 50, y: height - groundHeight, crushed: false, hit: false });
+                }
+            }
+
+            // Atualizar Obstáculos
+            obstacles.forEach((obs, index) => {
+                obs.x -= gameSpeed;
+                drawObstacle(obs);
+
+                // Colisão
+                if (!obs.crushed && !obs.hit) {
+                    // Hitbox aproximado
+                    if (obs.x < 260 && obs.x > 140 && carY > height - groundHeight - 110) {
+                        // Bateu!
+                        obs.crushed = true;
+                        obs.hit = true;
+                        health--;
+                        shakeIntensity = 20; // Treme a tela
+                        playSound('crash');
+                        updateHUD();
+                        
+                        // Reações da voz
+                        if (health === 2) speak("Cuidado!");
+                        if (health === 1) speak("O carro vai quebrar!", true);
+                        if (health <= 0) {
+                             gameOver(false);
+                        }
+                    }
+                }
+
+                // Pontuação e Limpeza
+                if (obs.x < -50) {
+                    obstacles.splice(index, 1);
+                    if (!obs.hit) { // Só pontua se pulou limpo
+                        score++;
+                        updateHUD();
+                        if(score % 5 === 0) speak("Muito bem, piloto!");
+                    }
+                }
+            });
+
+            // Vitória
+            if (score >= 20 && health > 0) {
+                gameOver(true);
+            }
+
+            // Jogador
+            drawFusca(200, carY, 1);
+            updateAndDrawParticles(); // Fumaça
+        }
+        else if (gameState === 'GAMEOVER') {
+            updateAndDrawParticles(); // Confetes se ganhou
+            drawFusca(width/2, height/2 + 50, 1.5);
+        }
+
+        requestAnimationFrame(update);
+    }
+
+    // Iniciar loop
+    update();
+
+</script>
+</body>
+</html>
